@@ -1,0 +1,62 @@
+@startuml
+!include theme.iuml
+title ACT01 - Memuat Sumber secara Atomik
+
+|Pengguna|
+start
+:Pilih CSV lokal atau data contoh;
+
+|Workspace UI|
+if (Sudah ada sumber aktif?) then (ya)
+  :Minta konfirmasi penggantian;
+  |Pengguna|
+  if (Setuju mengganti?) then (ya)
+  else (batal)
+    |Workspace UI|
+    :Pertahankan workspace aktif;
+    stop
+  endif
+endif
+
+|Adapter Browser|
+:Baca file lokal atau aset contoh;
+:Periksa batas byte dan decoding UTF-8;
+if (Pembacaan valid?) then (ya)
+else (tidak)
+  |Workspace UI|
+  :Tampilkan alasan kegagalan;
+  :Pertahankan sumber dan hasil sebelumnya;
+  stop
+endif
+
+|Core|
+:Parse CSV sebagai array string;
+:Validasi header, struktur record,
+jumlah kolom, dan jumlah baris;
+if (Struktur CSV valid?) then (ya)
+else (tidak)
+  |Workspace UI|
+  :Tampilkan error pada record terkait;
+  :Pertahankan sumber dan hasil sebelumnya;
+  stop
+endif
+
+|Core|
+:Bentuk kandidat sumber,
+inferensi tipe, dan ringkasan;
+note right
+  Nilai mentah tetap string.
+  Header tanpa data diterima.
+  Sumber lama belum diganti.
+end note
+
+|Workspace Store|
+:Commit kandidat sumber dalam satu perubahan;
+:Perbarui identitas dan versi sumber;
+:Pulihkan alur awal lima blok;
+:Hapus hasil dan pilihan sumber lama;
+
+|Workspace UI|
+:Tampilkan ringkasan dan alur siap diatur;
+stop
+@enduml

@@ -1,0 +1,49 @@
+@startuml
+!include theme.iuml
+title SEQ04 - Ekspor dengan Pemeriksaan Versi
+autonumber
+
+actor Pengguna as User
+boundary "Panel Ekspor" as UI
+control WorkspaceActions as Actions
+participant WorkspaceStore as Store
+participant CsvCodec as Codec
+participant BrowserDownloadAdapter as Adapter
+
+User -> UI : Tekan Unduh CSV
+UI -> Actions : exportCsv()
+Actions -> Store : getExportSnapshotIfReady()
+Store -> Store : periksa status, hasil akhir, versi sumber / alur
+
+alt Belum ada hasil / usang / sibuk
+  Store --> Actions : tidak layak diekspor
+  Actions --> UI : minta Jalankan alur
+  UI --> User : Unduhan tidak dimulai
+else Hasil akhir sukses dan sesuai
+  Store --> Actions : tabel final dan metadata
+  Actions -> Codec : serialize(table)
+  note right of Codec
+    Seluruh baris ikut diekspor.
+    Nol baris: CSV berheader.
+    Batas tabel/grafik hanya tampilan.
+  end note
+  Codec --> Actions : string CSV
+  Actions -> Adapter : download(csv, filename)
+  Adapter -> Adapter : buat Blob dan object URL
+  alt Pemicu unduhan berhasil
+    Adapter -> User : Mulai unduhan melalui browser
+    Adapter -> Adapter : lepaskan object URL
+    Adapter --> Actions : unduhan dimulai
+    Actions --> UI : konfirmasi singkat
+  else Pembuatan / pemicu gagal
+    Adapter -> Adapter : bersihkan resource
+    Adapter --> Actions : error
+    Actions --> UI : tampilkan error dan coba lagi
+  end
+end
+
+note over UI,Adapter
+  Tidak ada endpoint upload atau ekspor server.
+  Penyimpanan akhir mengikuti browser/pengguna.
+end note
+@enduml

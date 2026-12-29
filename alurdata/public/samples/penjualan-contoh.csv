@@ -1,0 +1,11 @@
+transaksi_id,kategori,jumlah,harga_satuan,kota
+T001,Buku,2,25000,Bandung
+T002,Alat Tulis,5,5000,Jakarta
+T002,Alat Tulis,5,5000,Jakarta
+T003,Buku,,30000,Surabaya
+T004,Tas,1,150000,Bandung
+T005,Alat Tulis,10,3000,Jakarta
+T006,Buku,3,,Surabaya
+T007,Tas,2,120000,Bandung
+T008,Buku,1,40000,Jakarta
+T009,Alat Tulis,4,7000,Surabaya

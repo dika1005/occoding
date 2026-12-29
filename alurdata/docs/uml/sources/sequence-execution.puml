@@ -1,0 +1,74 @@
+@startuml
+!include theme.iuml
+title SEQ03 - Eksekusi dan Hasil per Langkah
+autonumber
+
+actor Pengguna as User
+boundary "Workspace UI" as UI
+control WorkspaceActions as Actions
+participant WorkspaceStore as Store
+participant PipelineValidator as Validator
+participant PipelineExecutor as Executor
+participant TransformFunctions as Transforms
+participant ChartProjector as Charts
+
+User -> UI : Tekan Jalankan alur
+UI -> Actions : runPipeline()
+Actions -> Store : lockAndSnapshot()
+Store --> Actions : sumber, alur, identitas run
+note over UI,Store
+  Sumber harus tersedia dan workspace tidak sibuk.
+  Sumber dan konfigurasi dikunci selama run.
+end note
+Actions -> Validator : validateAll(snapshot)
+
+alt Konfigurasi tidak valid
+  Validator --> Actions : langkah dan field bermasalah
+  Actions -> Store : rejectValidation(issues)
+  Store --> UI : error; lepas kunci; ekspor nonaktif
+  UI --> User : Perbaiki blok yang ditandai
+else Konfigurasi valid
+  Validator --> Actions : validatedFlow
+  Actions -> Store : beginRun(snapshot)
+  Store -> Store : kosongkan hasil run sebelumnya
+  Actions -> Executor : execute(source, validatedFlow, onStep)
+
+  loop Masih ada langkah dan run belum gagal
+    alt Bersihkan / Filter
+      Executor -> Transforms : clean(table, config) / filter(table, config)
+      Transforms --> Executor : tabel hasil dan metrik
+    else Visualisasi yang dipilih
+      Executor -> Charts : barSeries(table, config) / scatterSeries(table, config)
+      Charts --> Executor : seri dan metadata batas
+    else Input / Ekspor / visualisasi belum dipilih
+      Executor -> Executor : teruskan tabel utuh
+    end
+
+    alt Langkah mengalami error runtime
+      Executor -> Executor : tandai gagal; jangan lanjutkan iterasi
+    else Langkah sukses
+      Executor -> Actions : onStep(stepResult)
+      Actions -> Store : acceptStep(runId, versions, result)
+      Store -> Store : terima hanya untuk run dan versi aktif
+      Store --> UI : hasil tahap terkini
+    end
+  end
+
+  alt Run gagal
+    Executor --> Actions : kegagalan langkah
+    Actions -> Store : failRun(runId, stepId, error)
+    Store --> UI : hulu tersedia; hilir berhenti; lepas kunci
+    UI --> User : Tampilkan masalah; ekspor nonaktif
+  else Run sukses sampai Ekspor
+    Executor --> Actions : completion
+    Actions -> Store : completeRun(runId, versions)
+    Store --> UI : hasil final tersedia; lepas kunci
+    UI --> User : Hasil siap diperiksa dan diunduh
+  end
+end
+
+note over Transforms,Charts
+  Semua baris diproses; sumber tidak dimutasi.
+  Grafik membaca data; nol baris tetap sukses.
+end note
+@enduml

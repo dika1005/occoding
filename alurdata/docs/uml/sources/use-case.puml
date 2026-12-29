@@ -1,0 +1,61 @@
+@startuml
+!include theme.iuml
+left to right direction
+title Use Case AlurData
+
+actor Pengguna as User
+
+rectangle "AlurData - pemrosesan lokal di browser" {
+  usecase "UC01 - Mengimpor CSV" as UC01
+  usecase "UC02 - Mencoba data contoh" as UC02
+  usecase "UC03 - Memeriksa ringkasan dan tipe" as UC03
+  usecase "UC04 - Menyusun langkah alur" as UC04
+  usecase "UC05 - Mengatur pembersihan" as UC05
+  usecase "UC06 - Mengatur filter" as UC06
+  usecase "UC07 - Mengatur visualisasi" as UC07
+  usecase "UC08 - Menjalankan alur" as UC08
+  usecase "UC09 - Memeriksa hasil per langkah" as UC09
+  usecase "UC10 - Mengekspor CSV" as UC10
+  usecase "UC11 - Memulai ulang workspace" as UC11
+
+  usecase "Memvalidasi sumber CSV" as ValidateSource
+  usecase "Memvalidasi konfigurasi alur" as ValidateFlow
+  usecase "Memproses langkah berurutan" as ExecuteFlow
+  usecase "Memeriksa kelayakan ekspor" as ValidateExport
+
+  UC01 ..> ValidateSource : <<include>>
+  UC02 ..> ValidateSource : <<include>>
+  UC08 ..> ValidateFlow : <<include>>
+  UC08 ..> ExecuteFlow : <<include>>
+  UC10 ..> ValidateExport : <<include>>
+}
+
+User -- UC01
+User -- UC02
+User -- UC03
+User -- UC04
+User -- UC05
+User -- UC06
+User -- UC07
+User -- UC08
+User -- UC09
+User -- UC10
+User -- UC11
+
+note bottom of User
+  Mahasiswa, analis pemula, dan juri
+  memakai satu peran pengguna.
+  Tidak ada login atau peran admin MVP.
+end note
+
+note right of ExecuteFlow
+  Input -> langkah tengah -> Ekspor.
+  Grafik tidak mengubah tabel.
+  Unduhan dimulai terpisah pada UC10.
+end note
+
+note bottom of UC11
+  Konfirmasi penggantian sumber berada
+  pada jalur alternatif UC01 / UC02.
+end note
+@enduml

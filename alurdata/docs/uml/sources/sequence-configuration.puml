@@ -1,0 +1,51 @@
+@startuml
+!include theme.iuml
+title SEQ02 - Konfigurasi dan Pembatalan Hasil
+autonumber
+
+actor Pengguna as User
+boundary "Panel Konfigurasi" as UI
+control WorkspaceActions as Actions
+participant PipelineValidator as Validator
+participant WorkspaceStore as Store
+participant ResultInvalidator as Invalidator
+
+User -> UI : Ubah pengaturan blok
+UI -> UI : Simpan draft lokal
+note right of UI
+  Draft belum mengubah konfigurasi aktif.
+  Hasil masih mengacu pada pengaturan aktif
+  sampai tombol Terapkan ditekan.
+end note
+User -> UI : Tekan Terapkan
+UI -> Actions : applyConfig(stepId, draft)
+Actions -> Store : getSnapshot()
+Store --> Actions : sumber dan alur aktif
+Actions -> Validator : validateStepConfig(draft, schema)
+
+alt Draft tidak valid
+  Validator --> Actions : error per field
+  Actions --> UI : tampilkan error; store tetap
+else Draft valid
+  Validator --> Actions : konfigurasi tervalidasi
+  Actions -> Store : applyConfig(stepId, config)
+  Store -> Store : naikkan revisi alur
+  Store -> Invalidator : affectedFrom(stepId, orderedSteps)
+  Invalidator --> Store : ID langkah terdampak
+  Store -> Store : hapus hasil terdampak; simpan hasil hulu
+  Store --> UI : perlu dijalankan ulang; ekspor nonaktif
+  UI --> User : Periksa pengaturan lalu Jalankan alur
+end
+
+opt Pengguna hanya menggeser kartu
+  User -> UI : Geser posisi pada canvas
+  UI -> Store : setPosition(stepId, position)
+  Store --> UI : posisi baru; revisi tetap
+end
+
+note over Store,Invalidator
+  Perubahan urutan: mulai dari indeks terdampak paling awal.
+  Tipe Input berubah: naikkan versi sumber, batalkan seluruh turunan.
+  Hasil hulu yang dipertahankan tidak membuat ekspor layak.
+end note
+@enduml

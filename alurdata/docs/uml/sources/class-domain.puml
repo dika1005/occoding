@@ -1,0 +1,120 @@
+@startuml
+!include theme.iuml
+title CLS01 - Model Domain AlurData
+left to right direction
+skinparam linetype ortho
+
+class WorkspaceState <<type>> {
+  +selectedStepId: string?
+  +positionsByStepId: Map
+  +isBusy: boolean
+}
+class DatasetSource <<type>> {
+  +id: string
+  +name: string
+  +sizeBytes: number
+  +sourceVersion: number
+}
+class TableData <<type>> {
+  +rowCount: number
+  +columnCount: number
+}
+class Column <<type>> {
+  +id: string
+  +name: string
+  +kind: TEXT | NUMBER
+}
+class DataRow <<type>> {
+  +sourceRecordIndex: number
+  +cells: string[]
+}
+class FlowDefinition <<type>> {
+  +flowRevision: number
+}
+class FlowStep <<type>> {
+  +id: string
+  +kind: INPUT | CLEAN | FILTER | CHART | EXPORT
+  +order: number
+}
+abstract class StepConfig <<union>>
+class EmptyConfig <<type>>
+class CleanConfig <<type>> {
+  +missingMode: KEEP | DROP | FILL
+  +targetColumnIds: string[]
+  +fillValue: string?
+  +removeDuplicates: boolean
+}
+class FilterConfig <<type>> {
+  +combine: AND
+}
+class FilterCondition <<type>> {
+  +columnId: string
+  +operator: FilterOperator
+  +operand: string?
+}
+class ChartConfig <<type>> {
+  +kind: NONE | BAR | SCATTER
+  +categoryColumnId: string?
+  +xColumnId: string?
+  +yColumnId: string?
+}
+class PipelineRun <<type>> {
+  +runId: string
+  +sourceVersion: number
+  +flowRevision: number
+  +status: VALIDATING | RUNNING | SUCCESS | FAILED
+  +activeStepId: string?
+  +errorMessage: string?
+}
+class StepResult <<type>> {
+  +stepId: string
+  +runId: string
+  +sourceVersion: number
+  +flowRevision: number
+  +inputRows: number
+  +outputRows: number
+  +durationMs: number
+  +changes: OperationMetrics
+}
+class ChartProjection <<type>> {
+  +kind: BAR | SCATTER
+  +series: ChartSeries
+  +totalEligible: number
+  +displayed: number
+  +skipped: number
+}
+
+WorkspaceState "1" *-- "0..1" DatasetSource : sumber aktif
+WorkspaceState "1" *-- "1" FlowDefinition : alur aktif
+WorkspaceState "1" *-- "0..1" PipelineRun : run terkini
+WorkspaceState "1" *-- "0..8" StepResult : pratinjau
+DatasetSource "0..1" --> "1" TableData : tabel asli
+TableData "1" *-- "1..50" Column
+TableData "1" *-- "0..10000" DataRow
+FlowDefinition "1" *-- "2..8" FlowStep : terurut
+FlowStep "1" *-- "1" StepConfig
+StepConfig <|-- EmptyConfig
+StepConfig <|-- CleanConfig
+StepConfig <|-- FilterConfig
+StepConfig <|-- ChartConfig
+FilterConfig "1" *-- "0..3" FilterCondition
+StepResult "0..*" --> "1" TableData : hasil
+StepResult "1" *-- "0..1" ChartProjection
+
+note bottom of StepConfig
+  Model konseptual TypeScript discriminated union.
+  INPUT / EXPORT menggunakan EmptyConfig.
+  Operasi lain memakai konfigurasi terkait.
+  Tidak mewajibkan class OOP saat coding.
+end note
+note bottom of FlowDefinition
+  INPUT satu di awal; EXPORT satu di akhir.
+  Maksimal satu CHART; tidak bercabang.
+  Posisi canvas bukan urutan eksekusi.
+end note
+note bottom of StepResult
+  Ekspor butuh hasil akhir sukses dengan versi aktif.
+  Pratinjau hulu lama boleh tetap terlihat bila
+  perubahan tidak memengaruhi langkah tersebut.
+end note
+@enduml

@@ -1,0 +1,95 @@
+@startuml
+!include theme.iuml
+title CLS02 - Tanggung Jawab Modul
+left to right direction
+skinparam linetype ortho
+
+class WorkspaceUI <<boundary>> {
+  +showSource()
+  +editDraft()
+  +showResults()
+  +showIssues()
+}
+class WorkspaceActions <<hooks>> {
+  +importSource(selection)
+  +applyConfig(stepId, draft)
+  +runPipeline()
+  +exportCsv()
+  +resetWorkspace()
+}
+class WorkspaceStore <<store>> {
+  +getCurrentSource()
+  +getSnapshot()
+  +commitSource(candidate)
+  +applyConfig(stepId, config)
+  +setPosition(stepId, position)
+  +lockAndSnapshot()
+  +rejectValidation(issues)
+  +beginRun(snapshot)
+  +acceptStep(runId, versions, result)
+  +completeRun(runId, versions)
+  +failRun(runId, stepId, error)
+  +getExportSnapshotIfReady()
+}
+class BrowserSourceAdapter <<adapter>> {
+  +readLocal(file): SourceText
+  +loadSample(path): SourceText
+}
+class BrowserDownloadAdapter <<adapter>> {
+  +download(csv, filename)
+}
+class CsvCodec <<module>> {
+  +parseAndValidate(text): TableData
+  +serialize(table): string
+}
+class DatasetProfiler <<module>> {
+  +profile(table): DatasetProfile
+  +validateColumnType(table, columnId, kind)
+}
+class PipelineValidator <<module>> {
+  +validateAll(snapshot): ValidationResult
+  +validateStepConfig(config, schema)
+}
+class PipelineExecutor <<module>> {
+  +execute(source, validatedFlow, onStep)
+}
+class TransformFunctions <<module>> {
+  +clean(table, config): TransformResult
+  +filter(table, config): TransformResult
+}
+class ChartProjector <<module>> {
+  +barSeries(table, config): ChartProjection
+  +scatterSeries(table, config): ChartProjection
+}
+class ResultInvalidator <<module>> {
+  +affectedFrom(stepId, steps): StepId[]
+}
+
+WorkspaceUI --> WorkspaceActions : perintah
+WorkspaceUI --> WorkspaceStore : selector
+WorkspaceActions --> WorkspaceStore : snapshot / commit
+WorkspaceActions ..> BrowserSourceAdapter
+WorkspaceActions ..> BrowserDownloadAdapter
+WorkspaceActions ..> CsvCodec
+WorkspaceActions ..> DatasetProfiler
+WorkspaceActions ..> PipelineValidator
+WorkspaceActions ..> PipelineExecutor
+WorkspaceStore ..> ResultInvalidator
+PipelineExecutor ..> TransformFunctions
+PipelineExecutor ..> ChartProjector
+PipelineExecutor ..> DatasetProfiler
+
+note bottom of WorkspaceActions
+  Nama logis untuk beberapa custom hook.
+  Bukan controller server atau endpoint API.
+end note
+note bottom of CsvCodec
+  Modul core diwujudkan sebagai fungsi TypeScript.
+  Tidak mengimpor React atau browser API.
+end note
+note bottom of BrowserSourceAdapter
+  File pengguna dibaca lokal.
+  Data contoh berasal dari aset aplikasi.
+  Dataset tidak dikirim ke layanan luar.
+end note
+@enduml

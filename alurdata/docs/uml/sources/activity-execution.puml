@@ -1,0 +1,78 @@
+@startuml
+!include theme.iuml
+title ACT02 - Menjalankan Alur Pengolahan
+
+|Pengguna|
+start
+:Tekan Jalankan alur;
+
+|Workspace Store|
+if (Sumber tersedia dan tidak sibuk?) then (ya)
+  :Kunci perubahan sumber dan konfigurasi;
+  :Ambil snapshot sumber dan revisi alur;
+else (tidak)
+  |Workspace UI|
+  :Jelaskan kebutuhan sumber atau
+tunggu proses yang berjalan;
+  stop
+endif
+
+|Core|
+:Validasi satu jalur, batas blok,
+kolom, tipe, dan semua konfigurasi wajib;
+if (Seluruh konfigurasi valid?) then (ya)
+else (tidak)
+  |Workspace Store|
+  :Simpan error validasi;
+  :Lepaskan kunci; ekspor nonaktif;
+  |Workspace UI|
+  :Sorot langkah yang perlu diperbaiki;
+  :Pertahankan hasil hulu yang masih valid;
+  stop
+endif
+
+|Workspace Store|
+:Mulai run dan kosongkan hasil run sebelumnya;
+
+|Core|
+:Ambil tabel sumber tanpa memutasinya;
+repeat
+  :Ambil langkah berikutnya sesuai urutan;
+  :Jalankan operasi pada seluruh tabel masuk;
+  note right
+    Bersihkan: kosong, lalu deduplikasi.
+    Filter: maksimal tiga kondisi AND.
+    Grafik belum dipilih: pass-through.
+    Grafik / Ekspor: tabel tetap utuh.
+  end note
+  if (Langkah berhasil?) then (ya)
+    :Bentuk hasil, metrik, dan versi snapshot;
+    |Workspace Store|
+    :Terima hasil bila identitas run cocok;
+    |Workspace UI|
+    :Perbarui status langkah dan pratinjau;
+  else (tidak)
+    |Workspace Store|
+    :Tandai run gagal dan hentikan hilir;
+    :Pertahankan hasil hulu yang sudah sukses;
+    :Lepaskan kunci; ekspor nonaktif;
+    |Workspace UI|
+    :Tampilkan masalah dan cara perbaikan;
+    stop
+  endif
+  |Core|
+repeat while (Masih ada langkah?) is (ya) not (tidak)
+
+|Workspace Store|
+:Tandai run sukses sampai blok Ekspor;
+:Lepaskan kunci perubahan;
+
+|Workspace UI|
+:Aktifkan pratinjau dan tombol unduh;
+note right
+  Hasil nol baris tetap sukses.
+  Semua data diproses; pagination dan
+  batas grafik hanya untuk tampilan.
+end note
+stop
+@enduml

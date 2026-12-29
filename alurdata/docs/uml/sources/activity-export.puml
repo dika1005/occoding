@@ -1,0 +1,50 @@
+@startuml
+!include theme.iuml
+title ACT03 - Mengekspor Hasil Terkini
+
+|Pengguna|
+start
+:Tekan Unduh CSV;
+
+|Workspace Store|
+:Periksa status sibuk, hasil akhir,
+versi sumber, dan revisi alur;
+if (Hasil sukses dan masih sesuai?) then (ya)
+  :Ambil seluruh tabel hasil Ekspor;
+else (tidak)
+  |Workspace UI|
+  :Tolak ekspor dan minta Jalankan alur;
+  stop
+endif
+
+|Core|
+if (Jumlah hasil nol baris?) then (ya)
+  :Serialize header tanpa record data;
+else (tidak)
+  :Serialize header dan seluruh record;
+endif
+:Gunakan UTF-8, delimiter koma,
+dan escape CSV yang benar;
+
+|Adapter Browser|
+:Buat Blob dan object URL;
+:Mulai unduhan nama-sumber-hasil.csv;
+if (Pemicu unduhan berhasil?) then (ya)
+  :Lepaskan object URL;
+  |Workspace UI|
+  :Beritahu unduhan telah dimulai;
+else (tidak)
+  |Adapter Browser|
+  :Bersihkan resource yang dibuat;
+  |Workspace UI|
+  :Tampilkan error dan opsi coba lagi;
+endif
+
+note right
+  Aplikasi memicu unduhan browser.
+  Penyimpanan akhir mengikuti browser.
+  Pagination dan batas grafik tidak
+  mengurangi isi CSV.
+end note
+stop
+@enduml

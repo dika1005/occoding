@@ -1,0 +1,54 @@
+@startuml
+!include theme.iuml
+title SEQ01 - Impor Sumber secara Atomik
+autonumber
+
+actor Pengguna as User
+boundary "Workspace UI" as UI
+control WorkspaceActions as Actions
+participant BrowserSourceAdapter as Adapter
+participant CsvCodec as Codec
+participant DatasetProfiler as Profiler
+participant WorkspaceStore as Store
+
+User -> UI : Pilih file / Coba data contoh
+UI -> Store : getCurrentSource()
+Store --> UI : sumber aktif atau kosong
+opt Ada sumber aktif
+  UI -> User : Konfirmasi penggantian
+  break Pengguna membatalkan
+    User -> UI : Batal
+    UI -> UI : Pertahankan workspace aktif
+  end
+  User -> UI : Setujui penggantian
+end
+
+UI -> Actions : importSource(selection)
+Actions -> Adapter : readLocal(file) / loadSample(path)
+Adapter -> Adapter : periksa byte dan decode UTF-8
+alt Pembacaan gagal
+  Adapter --> Actions : error pembacaan
+  Actions --> UI : tampilkan error, sumber lama tetap
+else Pembacaan sukses
+  Adapter --> Actions : teks dan metadata
+  Actions -> Codec : parseAndValidate(text)
+  Codec -> Codec : validasi header, record, batas
+  alt CSV tidak valid
+    Codec --> Actions : daftar error
+    Actions --> UI : tampilkan error, sumber lama tetap
+  else CSV valid
+    Codec --> Actions : tabel string dan indeks sumber
+    Actions -> Profiler : profile(table)
+    Profiler --> Actions : tipe dan ringkasan
+    Actions -> Store : commitSource(candidate)
+    Store -> Store : perbarui sumber dan alur; hapus hasil
+    Store --> UI : state workspace baru
+    UI --> User : Tampilkan sumber dan alur awal
+  end
+end
+
+note over Adapter,Store
+  File pengguna tetap lokal; loadSample hanya membaca aset contoh.
+  Tidak ada commit sebelum seluruh kandidat sumber valid.
+end note
+@enduml

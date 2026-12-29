@@ -1,0 +1,37 @@
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Noto Sans"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #245B60
+skinparam ArrowThickness 1.2
+skinparam TitleFontColor #155E63
+skinparam TitleFontSize 21
+skinparam TitleFontStyle bold
+skinparam FooterFontColor #66777A
+skinparam FooterFontSize 10
+skinparam NoteBackgroundColor #FFF8DF
+skinparam NoteBorderColor #C9B875
+skinparam NoteFontColor #343C3D
+skinparam ActorBorderColor #155E63
+skinparam ActorFontColor #155E63
+skinparam UsecaseBackgroundColor #EFF7F7
+skinparam UsecaseBorderColor #4A7E82
+skinparam ActivityBackgroundColor #EFF7F7
+skinparam ActivityBorderColor #4A7E82
+skinparam ActivityDiamondBackgroundColor #FFF4D2
+skinparam ActivityDiamondBorderColor #A28C4C
+skinparam PartitionBorderColor #B7CDCF
+skinparam PartitionBackgroundColor #FAFCFC
+skinparam SequenceLifeLineBorderColor #B1C3C5
+skinparam SequenceParticipantBackgroundColor #EFF7F7
+skinparam SequenceParticipantBorderColor #4A7E82
+skinparam SequenceGroupBorderColor #8FA8AB
+skinparam SequenceGroupHeaderFontColor #155E63
+skinparam ClassBackgroundColor #EFF7F7
+skinparam ClassBorderColor #4A7E82
+skinparam ClassAttributeIconSize 0
+skinparam PackageBackgroundColor #FAFCFC
+skinparam PackageBorderColor #B1C3C5
+hide empty members
+footer AlurData | Rancangan MVP v0.1 | 29 Desember 2026
